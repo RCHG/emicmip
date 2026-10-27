@@ -64,10 +64,10 @@ the store.
 |---------|--------------------|-----------|--------------------------------------------------------------|------------------------------------------------------------------|
 | legacy  | historical `c`     | 1750-2023 | 1750-1752, 1850-1851, 1990-2023                              | none (not produced any more)                                     |
 | legacy  | historical `c-ec3` | 1750-2023 | 1750-1751, 1753, 1850-1851, 1990-2023                        | none (not produced any more)                                     |
-| current | historical `d-ec3` | 1750-2023 | 1750-1751, 1800, 1850-1851, 1900, 1940-2023                  | 1752-1799, 1801-1849, 1852-1899, 1901-1939                       |
-| current | ScenarioMIP `h-a`  | 2022-2100 | 2022-2030                                                    | 2031-2100                                                        |
-| current | ScenarioMIP `m-a`  | 2022-2100 | 2022-2030                                                    | 2031-2100                                                        |
-| current | ScenarioMIP `l-a`  | 2022-2100 | 2022-2030                                                    | 2031-2100                                                        |
+| current | historical `d-ec3` | 1750-2023 | 1750-2023                                                    | none                                                             |
+| current | ScenarioMIP `h-a`  | 2022-2100 | 2022-2100                                                    | none                                                             |
+| current | ScenarioMIP `m-a`  | 2022-2100 | 2022-2100                                                    | none                                                             |
+| current | ScenarioMIP `l-a`  | 2022-2100 | 2022-2050                                                    | 2051-2100                                                        |
 | current | ScenarioMIP `vl-a` | 2022-2100 | 2022-2030                                                    | 2031-2100                                                        |
 
 ScenarioMIP raw files hold 2022-2025 and then every fifth year; the years in between

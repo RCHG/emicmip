@@ -17,6 +17,38 @@ What is worth knowing about the data in the tars.
 - **Historical `d-ec3` uses the complete CEDS 2025-04-18 data**: official CO2 aviation
   (with a real 2023) and the official bulk surface NMVOC.
 
+## Mass convention of the VOCs: checked against the raw files
+
+The CEDS speciated VOCs and the BB4CMIP7 biomass-burning VOCs are both given as mass of
+the compound (`kg m-2 s-1`), not as mass of carbon: CEDS writes `VOC_name` and
+`molecular_weight` in each file, BB4CMIP7 writes the `molecular_weight` of the
+variable. The bulk CEDS NMVOC has `reporting_unit = "Mass flux of NMVOC (total mass
+emitted)"`, and the bulk biomass-burning NMVOCbulk is the sum of the 25 biomass-burning
+VOCs (checked, ratio 1.000). So the same compound under two names can be added.
+
+The global totals written in the raw-file attributes (`global_total_emission_1750` in
+CEDS, `annual_total_first_year_Tg_yr` in BB4CMIP7) equal the totals of the produced
+tars (emissions_stats CSVs), historical 1750, Tg/yr:
+
+| Compound | CEDS anthropogenic | MW (g/mol) | Attribute | Tars | BB4CMIP7 biomass burning | MW (g/mol) | Attribute | Tars |
+|----------|--------------------|-----------:|----------:|-----:|--------------------------|-----------:|----------:|-----:|
+| ethane   | VOC02              | 30         | 0.56      | 0.56 | C2H6                     | 30.07      | 2.85      | 2.85 |
+| propane  | VOC03              | 44         | 0.24      | 0.24 | C3H8                     | 44.1       | 0.54      | 0.54 |
+| ethene   | VOC07              | 28         | 0.58      | 0.58 | C2H4                     | 28.05      | 3.57      | 3.58 |
+| propene  | VOC08              | 42         | 0.47      | 0.47 | C3H6                     | 42.08      | 2.97      | 2.97 |
+| ethyne   | VOC09              | 26         | 0.42      | 0.42 | C2H2                     | 26.04      | 0.95      | 0.95 |
+| benzene  | VOC13              | 78         | 0.67      | 0.67 | C6H6                     | 78.11      | 1.14      | 1.14 |
+| toluene  | VOC14              | 92         | 0.29      | 0.29 | C7H8                     | 92.14      | 0.56      | 0.56 |
+| xylene   | VOC15              | 106        | 0.09      | 0.09 | C8H10                    | 106.17     | 0.18      | 0.18 |
+| methanal | VOC21              | 30         | 0.10      | 0.10 | CH2O                     | 30.03      | 3.97      | 3.98 |
+| NMVOC    | NMVOC              | -          | 7.25      | 7.25 | NMVOCbulk                | -          | 53.60     | 53.68|
+
+The last digit can differ (rounding, days of each month). ScenarioMIP-m, ethane
+(`global_total_emissions_2022` / `_2100`): VOC02 4.63 / 1.61 in the attributes, 4.64 /
+1.62 in the tars; NMVOC-C2H6 3.37 / 2.41, and 3.37 / 2.40. C8H10 of biomass burning may
+include ethylbenzene besides the xylenes. VOC01, VOC22, VOC23 and VOC24 are groups that
+only partly match biomass-burning species: they cannot be paired.
+
 ## Limitations
 
 - **CH4 aviation is zero**: the maximum over time, space and levels is exactly 0 in both
@@ -43,3 +75,5 @@ What is worth knowing about the data in the tars.
 - **Error messages** of `cdo` differ between versions for the same problem; some
   versions reset an unknown paramId to zero.
 - **Time interpolation** anchors each month on its 15th day.
+- **Fire emissions at the surface**: in OpenIFS, fire emissions are done at the surface,
+  as 3D emissions are currently under revision.

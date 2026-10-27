@@ -44,7 +44,8 @@ one are listed in [Years produced](datasets.md#years-produced).
 
 <section class="grid2" id="pane">
   <div class="chartbox"><div class="plot" id="e-ts"></div></div>
-  <div class="chartbox" id="seasonbox"><div class="cap" id="cap-sc"></div><div class="plot" id="e-sc"></div></div>
+  <div class="chartbox" id="seasonbox"><div class="cap"><span id="cap-sc"></span>
+    <span class="seg small" id="scmode"><button type="button" data-v="abs" aria-pressed="true">Tg/month</button><button type="button" data-v="pct" aria-pressed="false">% of the year</button></span></div><div class="plot" id="e-sc"></div></div>
 </section>
 
 <div class="admonition note">
@@ -59,6 +60,7 @@ one are listed in [Years produced](datasets.md#years-produced).
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 <script src="_static/emiviz/common.js"></script>
 <script>EMI.base = "_static/emiviz/data/";</script>
+<script src="_static/emiviz/season.js"></script>
 <script src="_static/emiviz/data/index.js"></script>
 <script src="_static/emiviz/panel_timeseries.js"></script>
 ```

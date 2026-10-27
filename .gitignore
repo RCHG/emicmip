@@ -5,3 +5,6 @@ __pycache__/
 doc/web/_build/
 doc/web/_extra/
 doc/cheatsheet/*.pdf
+
+# Run outputs of the tools: validation, logs (Makefile LOGDIR)
+outs/

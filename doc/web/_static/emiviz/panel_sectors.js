@@ -107,7 +107,8 @@ function drawTS() {
     series,
   }, { replaceMerge: ["series", "legend"] });
 }
-const inRange = (y) => y + 1 > state.range[0] && y < state.range[1];
+// A year counts when its centre (year + 0.5) is inside the zoom, as in fmtRange
+const inRange = y => y + 0.5 >= state.range[0] && y + 0.5 <= state.range[1];
 
 function drawSH() {
   const items = shown().map(l => {
@@ -128,31 +129,47 @@ function drawSH() {
   document.getElementById("cap-sh").textContent = n ? `Mean share, ${n} years with data in ${fmtRange()} (Tg/yr)` : `No data in ${fmtRange()}`;
 }
 function drawSC() {
+  const pct = state.scmode === "pct";        // % of each year's total, with band
   const rel = state.scmode === "rel";
-  const series = shown().map(l => {
+  const stats = {};
+  let nmax = 0;
+  const series = shown().flatMap(l => {
     const rows = l.rows.filter((m, i) => m && inRange(L.years[i]));
-    if (!rows.length) return null;
-    let v = MONTHS.map((_, i) => rows.reduce((a, m) => a + m[i], 0) / rows.length);
-    if (rel) { const mean = v.reduce((a, b) => a + b, 0) / 12; v = v.map(x => mean ? x / mean : 0); }
-    return { name: l.label, type: "line", data: v, symbol: "circle", symbolSize: 7, emphasis: { focus: "series" },
+    if (!rows.length) return [];
+    const line = { name: l.label, type: "line", symbol: "circle", symbolSize: 7, emphasis: { focus: "series" }, z: 3,
       lineStyle: { width: 2, color: l.color }, itemStyle: { color: l.color, borderColor: css("--bg"), borderWidth: 2 } };
-  }).filter(Boolean);
+    if (!pct) {
+      let v = MONTHS.map((_, i) => rows.reduce((a, m) => a + m[i], 0) / rows.length);
+      if (rel) { const mean = v.reduce((a, b) => a + b, 0) / 12; v = v.map(x => mean ? x / mean : 0); }
+      return [Object.assign(line, { data: v })];
+    }
+    const st = seasonPct(rows);
+    if (!st) return [];
+    stats[l.label] = st; nmax = Math.max(nmax, st.n);
+    return (st.n > 1 ? bandSeries(l.label, st, l.color) : []).concat([Object.assign(line, { data: st.mean })]);
+  });
+  const first = series.find(s => !s.name.includes("#"));
+  if (pct && first) first.markLine = flatLine();
   eSC.setOption({
     animation: false, textStyle: { fontFamily: "Lato, Arial, sans-serif", color: css("--fg") },
     grid: { left: 56, right: 16, top: 16, bottom: 30 },
-    tooltip: Object.assign(tipStyle(), { trigger: "axis", order: "valueDesc",
-      valueFormatter: v => v == null ? "" : rel ? (+v).toFixed(2) + " × mean" : fmt(+v) + " Tg/month" }),
+    tooltip: Object.assign(tipStyle(), pct ? { trigger: "axis", formatter: pctTooltip(stats) }
+      : { trigger: "axis", order: "valueDesc",
+          valueFormatter: v => v == null ? "" : rel ? (+v).toFixed(2) + " × mean" : fmt(+v) + " Tg/month" }),
     xAxis: Object.assign({ type: "category", data: MONTHS, boundaryGap: false }, axisStyle(), { splitLine: { show: false } }),
-    yAxis: Object.assign({ type: "value", min: rel ? null : 0, scale: rel }, axisStyle()),
+    yAxis: Object.assign({ type: "value", min: pct || rel ? null : 0, scale: pct || rel },
+      axisStyle(), pct ? { axisLabel: { color: css("--muted"), formatter: v => v + " %" } } : {}),
     series,
-  }, { replaceMerge: ["series"] });
-  document.getElementById("cap-sc").textContent = `Mean seasonal cycle per sector, years with data in ${fmtRange()}`;
+  }, { replaceMerge: ["series", "yAxis"] });   // yAxis: drop the % formatter of the other mode
+  document.getElementById("cap-sc").textContent = pct
+    ? `Mean share of the year per month and sector, years with data in ${fmtRange()}` + (nmax > 1 ? `; ${bandCaption(nmax)}` : "")
+    : `Mean seasonal cycle per sector, years with data in ${fmtRange()}` + (rel ? " (relative to the mean of the cycle)" : " (Tg/month)");
 }
 function draw() {
   if (!SD) return;
-  drawTS(); drawSH(); drawSC();
+  drawTS(); drawSH(); drawSC(); drawBX(); drawHM();
   document.getElementById("splitnote").textContent = L.note;
-  eTS.resize(); eSH.resize(); eSC.resize();
+  eTS.resize(); eSH.resize(); eSC.resize(); if (eBX) eBX.resize(); eHM.resize();
 }
 
 eTS.on("datazoom", () => {
@@ -160,12 +177,12 @@ eTS.on("datazoom", () => {
   if (dz.startValue === undefined) return;
   state.range = [dz.startValue, dz.endValue];
   if (effRes() !== lastRes) drawTS();
-  drawSH(); drawSC();
+  drawSH(); drawSC(); drawBX(); drawHM();
 });
 eTS.on("restore", () => { state.range = state.full.slice(); draw(); });
 eTS.on("legendselectchanged", e => {
   state.hidden = new Set(L.layers.filter(l => !e.selected[l.label]).map(l => l.key));
-  drawTS(); drawSH(); drawSC();
+  drawTS(); drawSH(); drawSC(); drawBX(); drawHM();
 });
 
 // ---------- controls ----------
@@ -208,7 +225,7 @@ function seg(id, key, redraw) {
 seg("view", "view", drawTS); seg("res", "res", drawTS); seg("scmode", "scmode", drawSC);
 document.getElementById("gen").textContent = EMI.index.generated;
 
-window.addEventListener("resize", () => { eTS.resize(); eSH.resize(); eSC.resize(); });
+window.addEventListener("resize", () => { eTS.resize(); eSH.resize(); eSC.resize(); if (eBX) eBX.resize(); eHM.resize(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (SD) { L = layers(); draw(); } });
 new MutationObserver(() => { if (SD) { L = layers(); draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 loadSpecies();

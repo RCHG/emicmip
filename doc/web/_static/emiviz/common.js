@@ -29,17 +29,23 @@ const DATASETS = [
   { id: "ScenarioMIPl",       label: "ScenarioMIP-l",    slot: 5 },
   { id: "ScenarioMIPvl",      label: "ScenarioMIP-vl",   slot: 6 },
 ];
-// Subsets as in the tar file names; inTotal: added to "Total"
+// Subsets as in the tar file names
 const SUBSETS = [
-  { id: "anthro-surf", label: "anthro-surf (surface anthropogenic)", inTotal: true },
-  { id: "anthro-biof", label: "anthro-biof (solid biofuel, part of anthro-surf)", inTotal: false },
-  { id: "anthro-air",  label: "anthro-air (aviation)", inTotal: true },
-  { id: "bburning",    label: "bburning (open biomass burning)", inTotal: true },
+  { id: "anthro-surf", label: "anthro-surf (surface anthropogenic)" },
+  { id: "anthro-biof", label: "anthro-biof (solid biofuel, part of anthro-surf)" },
+  { id: "anthro-air",  label: "anthro-air (aviation)" },
+  { id: "bburning",    label: "bburning (open biomass burning)" },
 ];
+// Totals of the time-series panel: sum of these subsets
+const TOTALS = {
+  "Total":        { label: "Total (anthro-surf + anthro-air + bburning)", subsets: ["anthro-surf", "anthro-air", "bburning"] },
+  "Total-anthro": { label: "Total anthro (anthro-surf + anthro-air)",     subsets: ["anthro-surf", "anthro-air"] },
+};
+const totalTitle = k => k === "Total" ? "Total" : "Total anthro";
 const TOTAL_SECTORS = ["ALL", "bbALL"];   // already the total of their file: never add them to the sectors
 const SECTORS = {
   AGR: ["Agriculture", 1], ENE: ["Energy", 2], IND: ["Industry", 3], TRA: ["Transport", 4],
-  RCO: ["Residential & commercial", 5], SLV: ["Solvents", 6], WST: ["Waste", 7], SHP: ["Shipping", 8],
+  RCO: ["Resid. & comm.", 5], SLV: ["Solvents", 6], WST: ["Waste", 7], SHP: ["Shipping", 8],
   AVI: ["Aviation", 1],
   bbAGRW: ["Agricultural waste burning", 1], bbFORE: ["Forest burning", 2],
   bbGRSS: ["Grassland burning", 3], bbPEAT: ["Peat burning", 4],
@@ -80,12 +86,17 @@ function subsetRows(sd, ds, sub) {
   return { years: d.years, key: "sum", rows: d.years.map((_, i) =>
     keys.some(k => secs[k][i] == null) ? null : MONTHS.map((_, m) => keys.reduce((a, k) => a + secs[k][i][m], 0))) };
 }
-// "Total" = sum of the inTotal subsets present for this species/dataset
-function totalRows(sd, ds) {
-  const parts = SUBSETS.filter(s => s.inTotal).map(s => ({ s, r: subsetRows(sd, ds, s.id) })).filter(o => o.r);
-  if (!parts.length) return null;
+// Subsets of a total that this species has in at least one dataset
+function totalNeeds(sd, kind) {
+  return TOTALS[kind].subsets.filter(id => Object.values(sd.datasets).some(d => d.subsets[id]));
+}
+// Sum of the subsets of a total (TOTALS) for this species/dataset; null when the dataset
+// lacks one of them (e.g. ScenarioMIP CO2 has no bburning: no "Total", only "Total-anthro")
+function totalRows(sd, ds, kind = "Total") {
+  const parts = totalNeeds(sd, kind).map(id => ({ id, r: subsetRows(sd, ds, id) }));
+  if (!parts.length || parts.some(o => !o.r)) return null;
   const years = parts[0].r.years;
-  return { years, used: parts.map(o => o.s.id), rows: years.map((_, i) =>
+  return { years, used: parts.map(o => o.id), rows: years.map((_, i) =>
     parts.some(o => o.r.rows[i] == null) ? null : MONTHS.map((_, m) => parts.reduce((a, o) => a + o.r.rows[i][m], 0))) };
 }
 

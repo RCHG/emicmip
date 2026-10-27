@@ -2,17 +2,19 @@
 // and the markup of panel_timeseries.html (ids of the controls and charts).
 
 const state = { sp: "CO", sub: "Total", on: new Set(presentDatasets().map(d => d.id)), res: "auto",
-                gap: "break", season: true, range: null, full: null };
+                gap: "break", season: true, scmode: "abs", range: null, full: null };
 const eTS = echarts.init(document.getElementById("e-ts"));
 const eSC = echarts.init(document.getElementById("e-sc"));
 const status = (t, err) => { const s = document.getElementById("status"); s.textContent = t || ""; s.classList.toggle("err", !!err); };
 const effRes = () => state.res !== "auto" ? state.res : (state.range[1] - state.range[0] < 50 ? "month" : "year");
 const unit = () => effRes() === "month" ? "Tg/month" : "Tg/yr";
 const fmtRange = () => `${Math.ceil(state.range[0] - 0.5)}–${Math.floor(state.range[1] - 0.5)}`;
+// A year counts when its centre (year + 0.5) is inside the zoom, as in fmtRange
+const inRange = y => y + 0.5 >= state.range[0] && y + 0.5 <= state.range[1];
 let SD = null, lastRes = null;
 
 // rows of the current subset for one dataset (or null)
-function rowsFor(ds) { return state.sub === "Total" ? totalRows(SD, ds) : subsetRows(SD, ds, state.sub); }
+function rowsFor(ds) { return TOTALS[state.sub] ? totalRows(SD, ds, state.sub) : subsetRows(SD, ds, state.sub); }
 const visible = () => presentDatasets().filter(d => state.on.has(d.id) && rowsFor(d.id));
 
 function setFull() {
@@ -35,7 +37,7 @@ function drawTS() {
         itemStyle: { color: c, borderColor: css("--bg"), borderWidth: 1.5 }, tooltip: { show: false } });
     }
   }
-  const sub = state.sub === "Total" ? "Total" : state.sub;
+  const sub = TOTALS[state.sub] ? totalTitle(state.sub) : state.sub;
   eTS.setOption({
     animation: false, textStyle: { fontFamily: "Lato, Arial, sans-serif", color: css("--fg") },
     title: titleOpt(`${state.sp} · ${sub}`, `global, ${unit()}`),
@@ -65,35 +67,53 @@ function drawTS() {
 
 function drawSC() {
   if (!state.season) return;
+  const pct = state.scmode === "pct";        // % of each year's total, with band
+  const stats = {};
   let nmax = 0;
-  const series = visible().map(d => {
+  const series = visible().flatMap(d => {
     const r = rowsFor(d.id);
-    const rows = r.rows.filter((m, i) => m && r.years[i] + 1 > state.range[0] && r.years[i] < state.range[1]);
+    const rows = r.rows.filter((m, i) => m && inRange(r.years[i]));
     nmax = Math.max(nmax, rows.length);
-    if (!rows.length) return null;
+    if (!rows.length) return [];
     const c = dsColor(d.id);
-    return { name: d.label, type: "line", symbol: "circle", symbolSize: 8,
-      data: MONTHS.map((_, i) => rows.reduce((a, m) => a + m[i], 0) / rows.length),
+    const line = { name: d.label, type: "line", symbol: "circle", symbolSize: 8, z: 3,
       lineStyle: { width: 2, color: c }, itemStyle: { color: c, borderColor: css("--bg"), borderWidth: 2 } };
-  }).filter(Boolean);
+    if (!pct) return [Object.assign(line, { data: MONTHS.map((_, i) => rows.reduce((a, m) => a + m[i], 0) / rows.length) })];
+    const st = seasonPct(rows);
+    if (!st) return [];
+    stats[d.label] = st;
+    return (st.n > 1 ? bandSeries(d.label, st, c) : []).concat([Object.assign(line, { data: st.mean })]);
+  });
+  const first = series.find(s => !s.name.includes("#"));
+  if (pct && first) first.markLine = flatLine();
   eSC.setOption({
     animation: false, textStyle: { fontFamily: "Lato, Arial, sans-serif", color: css("--fg") },
     grid: { left: 52, right: 12, top: 14, bottom: 30 },
-    tooltip: Object.assign(tipStyle(), { trigger: "axis", valueFormatter: v => fmt(+v) + " Tg/month" }),
+    tooltip: Object.assign(tipStyle(), pct ? { trigger: "axis", formatter: pctTooltip(stats) }
+      : { trigger: "axis", valueFormatter: v => fmt(+v) + " Tg/month" }),
     xAxis: Object.assign({ type: "category", data: MONTHS, boundaryGap: false }, axisStyle(), { splitLine: { show: false } }),
-    yAxis: Object.assign({ type: "value", min: 0 }, axisStyle()),
+    yAxis: Object.assign({ type: "value", min: pct ? null : 0, scale: pct },
+      axisStyle(), pct ? { axisLabel: { color: css("--muted"), formatter: v => v + " %" } } : {}),
     series,
-  }, { replaceMerge: ["series"] });
-  document.getElementById("cap-sc").textContent =
-    `Mean seasonal cycle, years with data in ${fmtRange()} (Tg/month)` + (series.length ? "" : ": no data in this range");
+  }, { replaceMerge: ["series", "yAxis"] });   // yAxis: drop the % formatter of the other mode
+  document.getElementById("cap-sc").textContent = !series.length
+    ? `Mean seasonal cycle, years with data in ${fmtRange()}: no data in this range`
+    : pct ? `Mean share of the year per month, years with data in ${fmtRange()}` + (nmax > 1 ? `; ${bandCaption(null)}` : "")
+    : `Mean seasonal cycle, years with data in ${fmtRange()} (Tg/month)`;
 }
 
 function totalNote() {
   const el = document.getElementById("totalnote");
-  if (state.sub !== "Total") { el.textContent = ""; return; }
-  const used = new Set(visible().flatMap(d => totalRows(SD, d.id).used));
-  el.textContent = `Total = anthro-surf (ALL) + anthro-air (AVI) + bburning (bbALL); anthro-biof is part of anthro-surf and not added. `
-    + `For ${state.sp}: ${[...used].join(" + ") || "none"}.`;
+  if (!TOTALS[state.sub]) { el.textContent = ""; return; }
+  const used = new Set(visible().flatMap(d => totalRows(SD, d.id, state.sub).used));
+  // datasets with this species but without every part of the total
+  const without = presentDatasets().filter(d => SD.datasets[d.id] && !rowsFor(d.id));
+  const missing = new Set(without.flatMap(d => totalNeeds(SD, state.sub).filter(id => !SD.datasets[d.id].subsets[id])));
+  const def = state.sub === "Total" ? "Total = anthro-surf (ALL) + anthro-air (AVI) + bburning (bbALL)"
+                                    : "Total anthro = anthro-surf (ALL) + anthro-air (AVI)";
+  el.textContent = `${def}; anthro-biof is part of anthro-surf and not added. `
+    + `For ${state.sp}: ${[...used].join(" + ") || "none"}.`
+    + (without.length ? ` Not for ${without.map(d => d.label).join(", ")}: no ${[...missing].join(", ")} ${state.sp} in them.` : "");
 }
 
 function draw() {
@@ -118,15 +138,15 @@ eTS.on("restore", () => { state.range = state.full.slice(); drawTS(); drawSC(); 
 const spSel = document.getElementById("species"), subSel = document.getElementById("subset");
 fillSpecies(spSel);
 spSel.value = state.sp;
-subSel.add(new Option("Total", "Total"));
+Object.entries(TOTALS).forEach(([k, t]) => subSel.add(new Option(t.label, k)));
 SUBSETS.forEach(s => subSel.add(new Option(s.label, s.id)));
 
 function syncControls() {
   // subsets: enabled when at least one dataset has it for this species
   const subs = EMI.index.species[state.sp].subsets;
   for (const o of subSel.options) {
-    const ok = o.value === "Total" ? SUBSETS.some(s => s.inTotal && Object.values(subs).some(x => x[s.id]))
-                                   : Object.values(subs).some(x => x[o.value]);
+    const ok = TOTALS[o.value] ? presentDatasets().some(d => totalRows(SD, d.id, o.value))
+                               : Object.values(subs).some(x => x[o.value]);
     o.disabled = !ok;
   }
   if (subSel.selectedOptions[0].disabled) subSel.value = [...subSel.options].find(o => !o.disabled).value;
@@ -164,7 +184,7 @@ function seg(id, key) {
     draw();
   }));
 }
-seg("res", "res"); seg("gapmode", "gap");
+seg("res", "res"); seg("gapmode", "gap"); seg("scmode", "scmode");
 const sBtn = document.getElementById("season");
 sBtn.addEventListener("click", () => { state.season = !state.season; sBtn.setAttribute("aria-pressed", state.season); draw(); });
 document.getElementById("gen").textContent = EMI.index.generated;

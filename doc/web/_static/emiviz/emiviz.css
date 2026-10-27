@@ -45,5 +45,11 @@
 .emiviz .foot { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); }
 .emiviz .notes { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
 @media (max-width: 900px) { .emiviz .grid2 { grid-template-columns: minmax(0, 1fr); } .emiviz .plot { height: 360px; } }
+/* sectors page: seasonal cycle | heat map, and the "How to read" note below */
+.emiviz .grid3 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 1000px) { .emiviz .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.emiviz .grid3 .plot { height: 360px; }
+.emiviz .howto3 { font-size: 0.9em; }
+.emiviz .howto3 p { margin: 0.3em 0; max-width: none; }
 /* automatic notes inside the green box (outside .emiviz): no empty line when there is nothing to say */
 #totalnote:empty, #splitnote:empty { display: none; }

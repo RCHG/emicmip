@@ -43,11 +43,26 @@ one are listed in [Years produced](datasets.md#years-produced).
   <div class="chartbox"><div class="plot" id="e-ts"></div></div>
   <div class="chartbox"><div class="cap" id="cap-sh"></div><div class="plot" id="e-sh"></div></div>
 </section>
-<section class="chartbox">
-  <div class="cap"><span id="cap-sc"></span>
-    <span class="seg small" id="scmode"><button type="button" data-v="abs" aria-pressed="true">Tg/month</button><button type="button" data-v="rel" aria-pressed="false">Relative to the mean</button></span></div>
-  <div class="plot short" id="e-sc"></div>
+<section class="grid3">
+  <div class="chartbox">
+    <div class="cap"><span id="cap-sc"></span>
+      <span class="seg small" id="scmode"><button type="button" data-v="abs" aria-pressed="true">Tg/month</button><button type="button" data-v="rel" aria-pressed="false">Relative to the mean</button><button type="button" data-v="pct" aria-pressed="false">% of the year</button></span></div>
+    <div class="plot" id="e-sc"></div>
+  </div>
+  <div class="chartbox">
+    <div class="cap"><span id="cap-hm"></span> <select id="hmsec"></select> <span id="hm-range" class="muted"></span></div>
+    <div class="plot" id="e-hm"></div>
+  </div>
 </section>
+<div class="chartbox howto3">
+  <p><b>How to read the two charts above</b> (both for the years of the zoom).
+    <b>Seasonal cycle</b>: mean emissions of each sector month by month; "% of the year" gives each
+    month as a share of its year's total, with the spread between years as a shaded band (10th–90th
+    percentile).
+    <b>Heat map</b>: share of each month in the total of its year, one row per year, for the sector
+    chosen above (pale yellow: flat cycle, 8.33 %; red: above; blue: below; empty rows: years
+    without data). It shows when the seasonal cycle of a sector changes shape.</p>
+</div>
 
 <div class="admonition note">
   <p class="admonition-title">License and citation</p>
@@ -61,6 +76,8 @@ one are listed in [Years produced](datasets.md#years-produced).
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 <script src="_static/emiviz/common.js"></script>
 <script>EMI.base = "_static/emiviz/data/";</script>
+<script src="_static/emiviz/season.js"></script>
 <script src="_static/emiviz/data/index.js"></script>
+<script src="_static/emiviz/extra.js"></script>
 <script src="_static/emiviz/panel_sectors.js"></script>
 ```
