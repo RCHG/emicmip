@@ -28,6 +28,7 @@ const DATASETS = [
   { id: "ScenarioMIPm",       label: "ScenarioMIP-m",    slot: 4 },
   { id: "ScenarioMIPl",       label: "ScenarioMIP-l",    slot: 5 },
   { id: "ScenarioMIPvl",      label: "ScenarioMIP-vl",   slot: 6 },
+  { id: "GFED51",             label: "GFED5.1",          slot: 7 },
 ];
 // Subsets as in the tar file names
 const SUBSETS = [
@@ -53,7 +54,7 @@ const SECTORS = {
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const COMMON_SPECIES = ["BC", "OC", "SO2", "NOx", "CO", "NH3", "CH4", "CO2", "N2O", "NMVOC"];
-const ATTRIBUTION = "Made with emicmip (KNMI), doi:10.5281/zenodo.23440591 · CC BY 4.0 · data: CEDS, BB4CMIP7, ScenarioMIP (input4MIPs)";
+const ATTRIBUTION = window.EMI_ATTRIBUTION || "Made with emicmip (KNMI), doi:10.5281/zenodo.23440591 · CC BY 4.0 · data: CEDS, BB4CMIP7, ScenarioMIP (input4MIPs)";
 
 // Colour tokens: from the .emiviz box when embedded in the web, else from :root
 const css = n => getComputedStyle(document.querySelector(".emiviz") || document.documentElement).getPropertyValue(n).trim();

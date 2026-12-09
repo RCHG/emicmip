@@ -50,4 +50,5 @@ producing
 data_notes
 plots_timeseries
 plots_sectors
+plots_gfed
 ```

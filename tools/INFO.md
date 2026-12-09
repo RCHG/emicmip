@@ -1,6 +1,6 @@
 <!--
  ! ╭───────────────────────────────────────────────────────────────────────────╮
- ! │ tools/INFO.md                                        (updated 2026-10-16) │
+ ! │ tools/INFO.md                                        (updated 2026-12-07) │
  ! │                                                                           │
  ! │ Author:  Ramiro Checa-Garcia (KNMI)                                       │
  ! │ Purpose: Helper scripts that support the tool but not as part of lib/     │
@@ -115,3 +115,75 @@ pattern correlation, area-weighted normalised RMSE) and `interp_check.pdf`
 (per file and gap: annual totals of the three methods vs real, monthly linear
 vs real).
 
+
+# gfed/
+
+## Motivation
+Daily biomass burning emissions of GFED5.1, as an alternative to the monthly BB4CMIP7
+`bbALL` of the CMIP7 tars (requested for AeroCom phase 4, AP4-CTRL present day). It is
+an additional dataset: not input4MIPs, so it is not produced by `cmip_preemis` and does
+not use `lib/` or `etc/*.toml`.
+
+## Source
+GFED5.1 daily, Zenodo record 10.5281/zenodo.16794692 (`GFED5.1_daily.zip`, 18.4 GB,
+CC-BY-4.0): one file `GFED5.1_daily_YYYY-MM.nc` per month, 1997-01 to 2022-12, one
+variable per species in g per day per grid cell. Grid: 1 degree for 1997-2000, 0.25
+degrees from 2001. Years after 2022 are not in this release.
+
+## Scripts
+- `zip_remote_get.py`: lists?extracts members of the remote zip with HTTP range
+  requests. Useful to only download needed months.
+- `gfed5_to_emi.py`: converts the 12 months of one year into one file per species,
+  `<prefix>_rawgrid_bburning_<species>_<year>.nc`, variable `bbALL` in kg m-2 s-1,
+  one time step per day, on the native grid (global attribute `grid_resolution`).
+  Same format-name for all years, so a single `src=` pattern of the `.emi` reads 
+  every year. It is using numpy and netCDF4.
+- `run_years.sh`: per year, downloads the missing months to `raw/`, converts them to
+  `out/` and makes `out/GFED51-a_<year>.tar`. Existing raw files and tars are kept,
+  so it can be relaunched after an interruption.
+- `check_gfed.py`: checks the tars (read-only): years present/missing, species in
+  each tar (default: `SPECIES` of `run_years.sh`), and per file days and time axis,
+  grid of the year, units, no NaN and no negative values. Exit 1 if any issue.
+  `python3 <repo>/tools/gfed/check_gfed.py out --years 1997-2022`
+- `validate_gfed.py`: totals of the tars (read-only), monthly and annual per species
+  (Tg) in `<out>/totals_gfed.csv`; `--rawdir raw` adds the conservation against the
+  raw files (ratio converted/raw, exit 1 if off by more than 1e-5); `--cmip7 TAR ...`
+  adds the comparison with `bbALL` (BB4CMIP7) of CMIP7 tars; `--plot` writes
+  `<out>/totals_gfed.pdf` (annual totals per species).
+  `python3 <repo>/tools/gfed/validate_gfed.py out --rawdir raw --cmip7 <cmip7 tars> --plot`
+- `aerocom_extension_cmip7hist.py`: AeroCom AP4-CTRL uses CEDS (CMIP7-hist) 2023 
+  also for 2024 and 2025. 
+  From a local copy of the CMIP7 historical tar of 2023 it writes the tars of
+  2024 and 2025, so the `.emi` files read them unchanged: members renamed to the new
+  year with the time axis moved to 2024|2025 year (bounds only if they lie in the source year),
+  We added aglobal attribute `repeated_from` and a history line, emissions_stats CSVs 
+  adapted (year; February length and total only if the calendar of the files has a leap day),
+  a comment at the end of the toml. Data values unchanged; never overwrites a tar.
+  `python3 <repo>/tools/gfed/aerocom_extension_cmip7hist.py CMIP7hist-2025-04-18d-ec3_2023.tar`
+
+## How it is used
+Run from the folder that holds (or will hold) the data; `raw/` and `out/` are
+created there:
+
+```bash
+cd <data folder>
+bash <repo>/tools/gfed/run_years.sh 1997 2022              # download + convert + tar
+bash <repo>/tools/gfed/run_years.sh 1997 2022 --raw-only   # download only
+```
+
+All 40 variables of the GFED5.1 daily files are converted (list in `run_years.sh`),
+with the BB4CMIP7 names where they differ (`GFED_NAME` in `gfed5_to_emi.py`):
+Toluene_Lump -> Toluenelump, Higher_Alkenes -> HigherAlkenes, Higher_Alkanes ->
+HigherAlkanes, NMOC_g -> NMVOCbulk, and two variables that are not in BB4CMIP7:
+DM -> DryMatter (dry matter burned), C -> CarbonBurn (carbon emitted). NOx is NOx as
+NO (attribute `comment`). Raw size per year: about 0.25 GB (1 degree) or 0.6-0.85 GB
+(0.25 degrees).
+
+## Notes
+- The tars are read by the pre-processor with `pretemporal=pick_day` (daily steps).
+- A few negative values come in the GFED5.1 raw files (found: N2O, one cell in some
+  years, implied emission factor -0.0078 g N2O/kg DM in northern Australia). They
+  are set to zero; each case is listed in the global attribute
+  `negative_values_set_to_zero` of the output file and noted in `history`.
+- `cmip_validate` gives wrong totals for these daily files (it treats each step as a
+  month): aggregate to months first (e.g. `cdo monmean`).

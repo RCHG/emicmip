@@ -16,7 +16,7 @@ GRIB files read by the model.
 |---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `lib/`        | library used by the three tools                                                                                                                                         |
 | `etc/`        | configuration files (TOML) used by the three tools, one per dataset                                                                                                     |
-| `tools/`      | stand-alone checks: raw files against a config (`rawcheck/`), interpolation of years (`interp_check.py`), see `tools/INFO.md`                                           |
+| `tools/`      | stand-alone checks: raw files against a config (`rawcheck/`), interpolation of years (`interp_check.py`); `gfed/` prepares netcdf files based on the GFED5.1 dataset; see `tools/INFO.md`                                           |
 | `doc/`        | documentation: cheatsheet (`doc/cheatsheet/`), these web pages (`doc/web/`), and the tested emission-specification files (`doc/emis_spec/`) |
 | `Makefile`    | production of the datasets, above all those marked as production (see [Producing datasets](producing.md))                                                               |
 

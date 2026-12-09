@@ -1,10 +1,5 @@
 # Emissions by sector
 
-:::{warning}
-Only produced and validated datasets for OpenIFS developments are shown; as soon as more
-datasets are produced and validated they will be shown here.
-:::
-
 :::{admonition} About this page
 :class: tip
 
@@ -81,3 +76,8 @@ one are listed in [Years produced](datasets.md#years-produced).
 <script src="_static/emiviz/extra.js"></script>
 <script src="_static/emiviz/panel_sectors.js"></script>
 ```
+
+:::{warning}
+Only produced and validated datasets for OpenIFS developments are shown; as soon as more
+datasets are produced and validated they will be shown here.
+:::
