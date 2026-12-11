@@ -1,6 +1,6 @@
 <!--
  ! ╭───────────────────────────────────────────────────────────────────────────╮
- ! │ tools/INFO.md                                        (updated 2026-12-07) │
+ ! │ tools/INFO.md                                        (updated 2026-12-11) │
  ! │                                                                           │
  ! │ Author:  Ramiro Checa-Garcia (KNMI)                                       │
  ! │ Purpose: Helper scripts that support the tool but not as part of lib/     │
@@ -187,3 +187,29 @@ NO (attribute `comment`). Raw size per year: about 0.25 GB (1 degree) or 0.6-0.8
   `negative_values_set_to_zero` of the output file and noted in `history`.
 - `cmip_validate` gives wrong totals for these daily files (it treats each step as a
   month): aggregate to months first (e.g. `cdo monmean`).
+
+
+# co2emi/
+
+## Motivation
+Test files to emit the CMIP7 aviation CO2 (anthro-air, 25 levels) as a 2D field in
+OpenIFS (HAMM7 + SimChem), with the GHG tracer `CO2_GHG`, and different vertical
+profiles for the aviation: surface, 8-12 km, whole column (wellmixed) and two bands.
+Details in `tools/co2emi/INFO.md`; status of the tests (one case failed in the model,
+under evaluation) in `tools/co2emi/WARNING.md`.
+
+## Files
+- `cmip7_m7_simchem_co2ghg-avi_*.emi`: the four test cases (`sfc`, `8-12km`,
+  `wellmixed`, `2layers`).
+- `base_hamm7_simchem_co2_91.nml`: base namelist with the tracer `CO2_GHG`.
+- `table_SimChem_CO2_ver19.9.txt`: tracer table, SimChem + `CO2_GHG`.
+- `check_co2emi.py`: checks the emission GRIBs written by the pre-processing against
+  the NetCDF of the tars (per leg and paramId: messages, level type, dates, missing
+  values, mass in Tg and ratio). Needs cdo and ecCodes.
+
+## How it is used
+From an empty work directory, with the experiments under `<exps-path>`:
+
+```bash
+python3 <repo>/tools/co2emi/check_co2emi.py -e co2l -p <exps-path>   # reads <exps-path>/co2l/chem_ic/
+```
